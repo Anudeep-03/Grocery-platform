@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: grocery-platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      containers:
+      - name: order-service
+        image: grocery-order-service:latest
+        ports:
+        - containerPort: 8003
+        envFrom:
+        - configMapRef:
+            name: global-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  namespace: grocery-platform
+spec:
+  selector:
+    app: order-service
+  ports:
+    - protocol: TCP
+      port: 8003
+      targetPort: 8003
+  type: ClusterIP
