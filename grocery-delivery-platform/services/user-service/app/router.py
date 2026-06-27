@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from .models import User, UserCreate, UserUpdate, UserRole
 from .auth import verify_token, check_role
+from common.cache_client import cache
 
 router = APIRouter()
 
@@ -34,10 +35,23 @@ async def get_user(userId: str, current_user: dict = Depends(verify_token)):
     if current_user["sub"] != userId and current_user["role"] != "ADMIN":
         raise HTTPException(status_code=403, detail="Not authorized to view this profile")
 
+    # 1. Try to get from cache
+    cache_key = f"user:{userId}"
+    cached_user = cache.get(cache_key)
+    if cached_user:
+        print(f"CACHE HIT: User {userId}")
+        return cached_user
+
+    # 2. If not in cache, get from DB
+    print(f"CACHE MISS: User {userId}")
     if userId not in USERS_DB:
         raise HTTPException(status_code=404, detail="User not found")
 
-    return USERS_DB[userId]
+    user = USERS_DB[userId]
+
+    # 3. Store in cache
+    cache.set(cache_key, user.dict(), ttl=3600)
+    return user
 
 @router.put("/users/{userId}", response_model=User)
 async def update_user(userId: str, update_data: UserUpdate, current_user: dict = Depends(verify_token)):
@@ -56,4 +70,8 @@ async def update_user(userId: str, update_data: UserUpdate, current_user: dict =
 
     updated_user = User(**updated_user_data)
     USERS_DB[userId] = updated_user
+
+    # 4. INVALDIATE CACHE: User profile updated, cached data is stale.
+    cache.delete(f"user:{userId}")
+
     return updated_user
