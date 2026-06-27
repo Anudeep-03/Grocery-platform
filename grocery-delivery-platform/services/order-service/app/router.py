@@ -3,8 +3,11 @@ from .models import OrderRequest, OrderResponse
 from .services import validate_customer, validate_coupon
 from datetime import datetime
 import uuid
+import json
+from common.kafka_client import KafkaProducerClient
 
 router = APIRouter()
+producer = KafkaProducerClient()
 
 @router.post("/orders/place", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
 async def place_order(order_req: OrderRequest, authorization: str = Header(None)):
@@ -27,9 +30,21 @@ async def place_order(order_req: OrderRequest, authorization: str = Header(None)
     # 4. Generate Order ID
     order_id = str(uuid.uuid4())
 
-    # Note: In Phase 6, we will implement the Kafka Producer here to publish the order event.
-    # For now, we simulate the hand-off.
-    print(f"SIMULATING KAFKA PUBLISH: Order {order_id} for customer {order_req.customerId}")
+    # 5. Publish order event to Kafka (THE CORE OF PHASE 6)
+    event_payload = {
+        "orderId": order_id,
+        "customerId": order_req.customerId,
+        "items": [item.dict() for item in order_req.items],
+        "coupon": order_req.couponCode,
+        "totalAmount": final_amount,
+        "timestamp": datetime.utcnow().isoformat()
+    }
+
+    producer.publish(
+        topic="admin.orders",
+        key=order_id,
+        value=event_payload
+    )
 
     return OrderResponse(
         orderId=order_id,
