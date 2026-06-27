@@ -1,0 +1,10 @@
+# Ignore git and environment files
+.git
+.github
+__pycache__
+*.pyc
+.env
+.venv
+venv
+node_modules
+.web
