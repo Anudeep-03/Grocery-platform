@@ -1,8 +1,10 @@
 import reflex as rx
 from typing import List, Dict
+from dataclasses import dataclass
 
 # Product Model
-class Product(rx.Base):
+@dataclass
+class Product:
     id: str
     name: str
     category: str

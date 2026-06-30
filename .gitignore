@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv
+venv/
+ENV/
+env dll/
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Reflex
+.web/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Claude Code
+.claude/
+
+# Docker
+.docker-ignore
+# If you have local data volumes
+data/
+db_data/
